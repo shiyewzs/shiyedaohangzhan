@@ -151,6 +151,7 @@
     </style>
 </head>
 <body id="body-bg">
+    <div id="bg-layer" class="fixed inset-0 z-[-2]" style="background-size: cover; background-position: center;"></div>
     <div id="bg-overlay" class="fixed inset-0 bg-black z-[-1]" style="opacity: 0.5;"></div>
     
     <div class="container mx-auto px-4 py-16 relative z-10 max-w-7xl">
@@ -238,6 +239,19 @@
             document.getElementById('clock-date').innerText = dateStr;
         }
 
+        // --- 安全工具：转义 HTML、只允许 http/https 链接、安全提取域名 ---
+        const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        function safeUrl(raw) {
+            try {
+                const u = new URL(raw);
+                return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '#';
+            } catch { return '#'; }
+        }
+        function hostOf(raw) {
+            try { return new URL(raw).hostname.replace('www.', ''); }
+            catch { return String(raw || '').replace(/^https?:\/\//i, '').split('/')[0]; }
+        }
+
         function applyConfig(config) {
             if (config.themeColor) {
                 const hex = config.themeColor.replace('#', '');
@@ -247,10 +261,13 @@
                 document.documentElement.style.setProperty('--theme-color', config.themeColor);
                 document.documentElement.style.setProperty('--theme-color-rgb', `${r}, ${g}, ${b}`);
             }
-            
+
+            const bgLayer = document.getElementById('bg-layer');
             if (config.backgroundUrl) {
-                document.getElementById('body-bg').style.backgroundImage = `url('${config.backgroundUrl}')`;
+                bgLayer.style.backgroundImage = `url("${String(config.backgroundUrl).replace(/["\\]/g, '')}")`;
             }
+            const bright = parseFloat(config.backgroundBrightness);
+            bgLayer.style.filter = `brightness(${isNaN(bright) ? 1 : bright})`;
             if (config.backgroundOpacity !== undefined) {
                 const bgOp = parseFloat(config.backgroundOpacity);
                 document.documentElement.style.setProperty('--bg-opacity', bgOp);
@@ -267,13 +284,13 @@
 
         async function init() {
             try {
-                // 加载配置
-                const configRes = await fetch('/api/config');
+                // 加载配置（禁用缓存，避免改完设置首页不刷新）
+                const configRes = await fetch('/api/config', { cache: 'no-store' });
                 const config = await configRes.json();
                 applyConfig(config);
 
                 // 加载链接
-                const linksRes = await fetch('/api/links');
+                const linksRes = await fetch('/api/links', { cache: 'no-store' });
                 allData = await linksRes.json();
                 
                 render(allData);
@@ -337,7 +354,7 @@
                     <div class="flex items-center mb-8 px-2">
                         <div class="flex items-center space-x-3">
                              <div class="w-1 h-4 theme-bg theme-glow"></div>
-                             <h2 class="text-sm font-bold tracking-[0.4em] theme-text uppercase orbitron">${cat.name}</h2>
+                             <h2 class="text-sm font-bold tracking-[0.4em] theme-text uppercase orbitron">${escapeHtml(cat.name)}</h2>
                         </div>
                         <div class="flex-grow ml-6 h-[1px] bg-gradient-to-r from-white/10 to-transparent"></div>
                         <span class="ml-4 text-[10px] mono theme-text opacity-40 uppercase tracking-widest">${cat.links.length} 个单元</span>
@@ -349,18 +366,20 @@
 
                 cat.links.forEach((link, lIndex) => {
                     const card = document.createElement('a');
-                    card.href = link.url;
+                    card.href = safeUrl(link.url);
                     card.target = '_blank';
+                    card.rel = 'noopener';
                     card.className = 'link-card glass p-4 flex flex-col items-center text-center group h-full cursor-pointer';
-                    
-                    const iconUrl = link.icon || `https://www.google.com/s2/favicons?sz=64&domain=${new URL(link.url).hostname}`;
-                    
+
+                    const host = hostOf(link.url);
+                    const iconUrl = link.icon || `https://www.google.com/s2/favicons?sz=64&domain=${host}`;
+
                     card.innerHTML = `
                         <div class="icon-container w-14 h-14 rounded-2xl bg-black/40 flex items-center justify-center overflow-hidden mb-4 border border-white/5 transition-all shadow-inner">
-                            <img src="${iconUrl}" alt="${link.title}" class="w-8 h-8 object-contain opacity-70 group-hover:opacity-100 transition-opacity" onerror="this.src='https://favicon.png.pub/v1/${new URL(link.url).hostname}'">
+                            <img src="${escapeHtml(iconUrl)}" alt="${escapeHtml(link.title)}" class="w-8 h-8 object-contain opacity-70 group-hover:opacity-100 transition-opacity" onerror="this.onerror=null;this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌐</text></svg>'">
                         </div>
-                <h3 class="text-sm font-bold theme-text transition-colors uppercase orbitron tracking-wider truncate">${link.title}</h3>
-                <p class="text-[10px] theme-text opacity-40 truncate mt-1 group-hover:opacity-100 mono group-hover:text-white transition-all">${new URL(link.url).hostname.replace('www.', '')}</p>
+                <h3 class="text-sm font-bold theme-text transition-colors uppercase orbitron tracking-wider truncate">${escapeHtml(link.title)}</h3>
+                <p class="text-[10px] theme-text opacity-40 truncate mt-1 group-hover:opacity-100 mono group-hover:text-white transition-all">${escapeHtml(host)}</p>
                     `;
                     grid.appendChild(card);
                 });
