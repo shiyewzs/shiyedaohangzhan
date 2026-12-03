@@ -28,6 +28,7 @@ const initDB = () => {
                 { key: 'background_url', value: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=2070&auto=format&fit=crop' },
                 { key: 'background_opacity', value: '0.4' },
                 { key: 'background_brightness', value: '1' },
+                { key: 'theme_mode', value: 'dark' },
                 { key: 'card_opacity', value: '0.6' },
                 { key: 'site_name', value: '十夜导航系统' },
                 { key: 'theme_color', value: '#00f3ff' },

@@ -84,6 +84,46 @@
             border-color: rgba(var(--theme-color-rgb), 0.3);
             transform: translateX(5px);
         }
+
+        /* ===== 浅色模式（全局外观） ===== */
+        html.light body { background: #edf0f5; color: #14161a; }
+        html.light { --glass-bg: rgba(255, 255, 255, var(--glass-opacity)); --glass-border: rgba(15, 23, 42, 0.10); }
+        html.light .glass {
+            background: rgba(255, 255, 255, var(--glass-opacity));
+            border-color: rgba(15, 23, 42, 0.10);
+            box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.08);
+        }
+        html.light #bg-overlay { background-color: #f4f6fa; }
+        html.light .text-white { color: #14161a !important; }
+        html.light .group:hover .group-hover\:text-white { color: #14161a !important; }
+        html.light .hover\:text-white:hover { color: #14161a !important; }
+        html.light .text-gray-100 { color: #1f2430 !important; }
+        html.light .text-gray-300 { color: #3f4756 !important; }
+        html.light .text-gray-400 { color: #5b6472 !important; }
+        html.light .text-gray-500 { color: #6b7280 !important; }
+        html.light .text-gray-600 { color: #7a8494 !important; }
+        html.light .text-gray-700 { color: #8a93a3 !important; }
+        html.light .bg-white\/5 { background-color: rgba(15, 23, 42, 0.045) !important; }
+        html.light .bg-white\/10 { background-color: rgba(15, 23, 42, 0.08) !important; }
+        html.light .hover\:bg-white\/10:hover { background-color: rgba(15, 23, 42, 0.09) !important; }
+        html.light .bg-black\/20 { background-color: rgba(255, 255, 255, 0.7) !important; }
+        html.light .bg-black\/30 { background-color: rgba(255, 255, 255, 0.8) !important; }
+        html.light .bg-black\/40 { background-color: rgba(255, 255, 255, 0.85) !important; }
+        html.light .border-white\/5 { border-color: rgba(15, 23, 42, 0.09) !important; }
+        html.light .border-white\/10 { border-color: rgba(15, 23, 42, 0.14) !important; }
+        html.light .from-white\/10 { --tw-gradient-from: rgba(15, 23, 42, 0.06) !important; }
+        html.light .input-dark {
+            background: rgba(255, 255, 255, 0.92);
+            border-color: rgba(15, 23, 42, 0.20);
+            color: #14161a;
+        }
+        html.light .input-dark::placeholder { color: #8a93a3; }
+        html.light .input-dark:focus { background: #ffffff; }
+        html.light ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.25); }
+
+        html.light #login-overlay { background: rgba(232, 236, 242, 0.88); }
+        html.light #link-modal { background: rgba(30, 34, 44, 0.45); }
+        html.light #link-modal .glass { background: rgba(255, 255, 255, 0.97) !important; }
     </style>
 </head>
 <body id="admin-body" class="relative">
@@ -169,6 +209,14 @@
                                 <span id="card-opacity-value" class="theme-text">0.6</span>
                             </label>
                             <input type="range" id="card-opacity-input" min="0" max="1" step="0.05" oninput="document.getElementById('card-opacity-value').innerText = this.value" class="w-full h-1 bg-white/5 rounded-lg appearance-none cursor-pointer" style="accent-color: var(--theme-color)">
+                        </div>
+                        <div>
+                            <label class="block text-[13px] text-gray-300 mb-2 orbitron uppercase tracking-widest">外观模式 (全局亮暗)</label>
+                            <div class="flex space-x-3">
+                                <button type="button" id="mode-dark-btn" onclick="setThemeMode('dark')" class="flex-1 py-2.5 rounded-lg border orbitron tracking-widest text-sm transition-all">深色</button>
+                                <button type="button" id="mode-light-btn" onclick="setThemeMode('light')" class="flex-1 py-2.5 rounded-lg border orbitron tracking-widest text-sm transition-all">浅色</button>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-2">点击即时预览，提交后前台与后台整体生效；访客也可在首页右上角临时切换。</p>
                         </div>
                         <div class="pt-4 border-t border-white/5 space-y-4">
                             <h3 class="text-xs orbitron text-gray-300 tracking-widest uppercase">账户凭据管理</h3>
@@ -303,8 +351,25 @@
             lucide.createIcons();
         });
 
+        window._themeModeSel = 'dark';
+        function setThemeMode(mode) {
+            window._themeModeSel = mode;
+            document.documentElement.classList.toggle('light', mode === 'light');
+            const darkBtn = document.getElementById('mode-dark-btn');
+            const lightBtn = document.getElementById('mode-light-btn');
+            if (!darkBtn || !lightBtn) return;
+            const paint = (btn, active) => {
+                btn.style.borderColor = active ? 'var(--theme-color)' : 'rgba(128, 140, 160, 0.4)';
+                btn.style.color = active ? 'var(--theme-color)' : '';
+                btn.style.background = active ? 'rgba(128, 140, 160, 0.12)' : 'transparent';
+            };
+            paint(darkBtn, mode === 'dark');
+            paint(lightBtn, mode === 'light');
+        }
+
         // Apply configurations to UI
         function applyConfig(config) {
+            setThemeMode(config.themeMode === 'light' ? 'light' : 'dark');
             if (config.themeColor) {
                 const hex = config.themeColor.replace('#', '');
                 const r = parseInt(hex.substring(0, 2), 16);
@@ -607,6 +672,7 @@
                 backgroundUrl: typedUrl || bgDataUrl || '',
                 backgroundOpacity: document.getElementById('bg-opacity-input').value,
                 backgroundBrightness: document.getElementById('bg-brightness-input').value,
+                themeMode: window._themeModeSel || 'dark',
                 cardOpacity: document.getElementById('card-opacity-input').value,
                 siteName: document.getElementById('site-name-input').value,
                 themeColor: document.getElementById('theme-color-input').value,

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>try { if (localStorage.getItem('shiyeo_theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
     <title>十夜导航系统 | 极简赛博导航</title>
     <link rel="icon" href="https://img.shiyeo.art/f021a6ea554c78bdc53622118710375e-removebg-preview.png" type="image/png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -148,11 +149,56 @@
             border-radius: 4px;
             font-size: 10px;
         }
+
+        /* ===== 浅色模式（全局外观） ===== */
+        html.light body { background: #edf0f5; color: #14161a; }
+        html.light { --glass-bg: rgba(255, 255, 255, var(--glass-opacity)); --glass-border: rgba(15, 23, 42, 0.10); }
+        html.light .glass {
+            background: rgba(255, 255, 255, var(--glass-opacity));
+            border-color: rgba(15, 23, 42, 0.10);
+            box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.08);
+        }
+        html.light #bg-overlay { background-color: #f4f6fa; }
+        html.light .text-white { color: #14161a !important; }
+        html.light .group:hover .group-hover\:text-white { color: #14161a !important; }
+        html.light .hover\:text-white:hover { color: #14161a !important; }
+        html.light .text-gray-100 { color: #1f2430 !important; }
+        html.light .text-gray-300 { color: #3f4756 !important; }
+        html.light .text-gray-400 { color: #5b6472 !important; }
+        html.light .text-gray-500 { color: #6b7280 !important; }
+        html.light .text-gray-600 { color: #7a8494 !important; }
+        html.light .text-gray-700 { color: #8a93a3 !important; }
+        html.light .bg-white\/5 { background-color: rgba(15, 23, 42, 0.045) !important; }
+        html.light .bg-white\/10 { background-color: rgba(15, 23, 42, 0.08) !important; }
+        html.light .hover\:bg-white\/10:hover { background-color: rgba(15, 23, 42, 0.09) !important; }
+        html.light .bg-black\/20 { background-color: rgba(255, 255, 255, 0.7) !important; }
+        html.light .bg-black\/30 { background-color: rgba(255, 255, 255, 0.8) !important; }
+        html.light .bg-black\/40 { background-color: rgba(255, 255, 255, 0.85) !important; }
+        html.light .border-white\/5 { border-color: rgba(15, 23, 42, 0.09) !important; }
+        html.light .border-white\/10 { border-color: rgba(15, 23, 42, 0.14) !important; }
+        html.light .from-white\/10 { --tw-gradient-from: rgba(15, 23, 42, 0.06) !important; }
+        html.light .input-dark {
+            background: rgba(255, 255, 255, 0.92);
+            border-color: rgba(15, 23, 42, 0.20);
+            color: #14161a;
+        }
+        html.light .input-dark::placeholder { color: #8a93a3; }
+        html.light .input-dark:focus { background: #ffffff; }
+        html.light ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.25); }
+
+        html.light .search-input { background: rgba(255, 255, 255, 0.92); border-color: rgba(15, 23, 42, 0.15); color: #14161a; }
+        html.light .search-input:focus { background: #ffffff; }
+        html.light .site-title-static { color: #14161a; }
+        html.light .keyboard-hint { border-color: rgba(15, 23, 42, 0.3); }
+        html.light body::before { opacity: 0.12; }
     </style>
 </head>
 <body id="body-bg">
     <div id="bg-layer" class="fixed inset-0 z-[-2]" style="background-size: cover; background-position: center;"></div>
     <div id="bg-overlay" class="fixed inset-0 bg-black z-[-1]" style="opacity: 0.5;"></div>
+    <button id="theme-toggle" onclick="toggleTheme()" class="fixed top-4 right-4 z-50 glass px-4 py-2 rounded-full text-xs orbitron tracking-widest hover:scale-105 transition-all">
+        <span id="theme-toggle-label" class="theme-text">浅色模式</span>
+    </button>
     
     <div class="container mx-auto px-4 py-16 relative z-10 max-w-7xl">
         <div class="flex flex-col md:flex-row justify-between items-center mb-20 fade-in">
@@ -262,6 +308,12 @@
                 document.documentElement.style.setProperty('--theme-color-rgb', `${r}, ${g}, ${b}`);
             }
 
+            // 全局外观模式：后台配置为默认，访客本地切换优先
+            const serverMode = config.themeMode === 'light' ? 'light' : 'dark';
+            let mode = serverMode;
+            try { const saved = localStorage.getItem('shiyeo_theme'); if (saved === 'light' || saved === 'dark') mode = saved; } catch (e) {}
+            applyThemeMode(mode);
+
             const bgLayer = document.getElementById('bg-layer');
             if (config.backgroundUrl) {
                 bgLayer.style.backgroundImage = `url("${String(config.backgroundUrl).replace(/["\\]/g, '')}")`;
@@ -280,6 +332,19 @@
                 document.getElementById('site-title').innerText = config.siteName;
                 document.title = config.siteName + " | 极简赛博导航";
             }
+        }
+
+        function applyThemeMode(mode) {
+            window._themeMode = mode;
+            document.documentElement.classList.toggle('light', mode === 'light');
+            const label = document.getElementById('theme-toggle-label');
+            if (label) label.innerText = mode === 'light' ? '深色模式' : '浅色模式';
+        }
+
+        function toggleTheme() {
+            const next = window._themeMode === 'light' ? 'dark' : 'light';
+            try { localStorage.setItem('shiyeo_theme', next); } catch (e) {}
+            applyThemeMode(next);
         }
 
         async function init() {
